@@ -1,5 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi.Models;
 using UserApplication;
+using UserApplication.Handler;
+using UserApplication.Requirement;
+using UserApplication.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +11,19 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddControllers();
+
+builder.Services.AddScoped<IUserPermissionService, UserPermissionService>();
+builder.Services.AddScoped<IAuthorizationHandler, CheckUpdatedPermissionHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    options.DefaultPolicy = new AuthorizationPolicyBuilder()
+        .AddRequirements(new CheckUpdatedPermissionRequirement())
+        .Build();
+
+    // (Tùy chọn) Đặt fallback policy nếu muốn áp dụng cho mọi endpoint
+    // options.FallbackPolicy = options.DefaultPolicy;
+});
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.EnableAnnotations();

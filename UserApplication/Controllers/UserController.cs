@@ -18,7 +18,7 @@ public class UserController : Controller
     }
 
     [HttpGet("me")]
-    [Authorize(Roles = "User")]
+    [Authorize]
     public async Task<IActionResult> GetCurrentUser()
     {
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -32,38 +32,6 @@ public class UserController : Controller
         {
             return BadRequest("Invalid user ID format");
         }
-        
-        var cachekey = $"updateRole_user_{parsedUserId}";
-        var cachedResponse = await _cache.GetStringAsync(cachekey);
-        
-        if (!string.IsNullOrEmpty(cachedResponse))
-        {
-            RoleUpdateCache cacheObj;
-            try
-            {
-                cacheObj = System.Text.Json.JsonSerializer.Deserialize<RoleUpdateCache>(cachedResponse);
-            }
-            catch
-            {
-                cacheObj = null;
-            }
-
-            if (cacheObj != null)
-            {
-                var updatedTime = cacheObj.UpdatedTime;
-
-                var tokenCreatedStr = User.FindFirst("iat")?.Value;
-                if (long.TryParse(tokenCreatedStr, out var tokenCreatedUnix))
-                {
-                    var tokenCreatedTime = DateTimeOffset.FromUnixTimeSeconds(tokenCreatedUnix).UtcDateTime;
-
-                    if (tokenCreatedTime < updatedTime)
-                    {
-                        return Unauthorized("Your token is outdated due to a role update. Please re-authenticate.");
-                    }
-                }
-            }
-        }
 
         var user = new
         {
@@ -76,10 +44,4 @@ public class UserController : Controller
 
         return Ok(user);
     }
-}
-
-public class RoleUpdateCache
-{
-    
-    public DateTime UpdatedTime { get; set; }
 }
